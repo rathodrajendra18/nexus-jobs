@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>NEXUS — Jobs Portal</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #080810;
+      --surface: #0e0e1a;
+      --card: #111120;
+      --border: rgba(255,255,255,0.07);
+      --accent: #e8ff47;
+      --accent2: #ff3f6c;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --glow: rgba(232,255,71,0.15);
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Sans', sans-serif;
+      font-weight: 300;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Noise overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+      opacity: 0.4;
+    }
+
+    /* Ambient glow blobs */
+    .blob {
+      position: fixed;
+      border-radius: 50%;
+      filter: blur(120px);
+      pointer-events: none;
+      z-index: 0;
+    }
+    .blob-1 {
+      width: 600px; height: 600px;
+      background: rgba(232,255,71,0.04);
+      top: -200px; right: -100px;
+    }
+    .blob-2 {
+      width: 400px; height: 400px;
+      background: rgba(255,63,108,0.05);
+      bottom: 200px; left: -100px;
+    }
+
+    /* NAV */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 18px 48px;
+      background: rgba(8,8,16,0.85);
+      backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px;
+      letter-spacing: 4px;
+      color: var(--accent);
+      text-shadow: 0 0 30px var(--glow);
+    }
+    .logo span { color: var(--text); }
+
+    .nav-links {
+      display: flex; gap: 36px; list-style: none;
+    }
+    .nav-links a {
+      text-decoration: none; color: var(--muted);
+      font-size: 13px; letter-spacing: 1px; text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+
+    .nav-actions { display: flex; gap: 12px; align-items: center; }
+
+    .btn-ghost {
+      background: none; border: 1px solid var(--border);
+      color: var(--text); padding: 8px 20px;
+      font-family: 'DM Sans', sans-serif;
+      font-size: 13px; cursor: pointer;
+      transition: all 0.2s; letter-spacing: 0.5px;
+    }
+    .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-primary {
+      background: var(--accent); border: none;
+      color: #080810; padding: 8px 22px;
+      font-family: 'DM Sans', sans-serif; font-weight: 500;
+      font-size: 13px; cursor: pointer;
+      transition: all 0.2s; letter-spacing: 0.5px;
+    }
+    .btn-primary:hover { background: #f5ff80; box-shadow: 0 0 20px var(--glow); }
+
+    /* HERO */
+    .hero {
+      position: relative; z-index: 1;
+      padding: 110px 48px 80px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: center;
+      max-width: 1300px; margin: 0 auto;
+    }
+
+    .hero-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; color: var(--accent);
+      letter-spacing: 3px; text-transform: uppercase;
+      margin-bottom: 20px;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .hero-eyebrow::before {
+      content: ''; width: 30px; height: 1px; background: var(--accent);
+    }
+
+    .hero h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(64px, 7vw, 100px);
+      line-height: 0.95;
+      letter-spacing: 2px;
+      color: var(--text);
+    }
+    .hero h1 .accent-line { color: var(--accent); display: block; }
+
+    .hero-sub {
+      margin-top: 28px;
+      font-size: 16px; line-height: 1.7;
+      color: var(--muted); max-width: 440px;
+    }
+
+    .hero-stats {
+      display: flex; gap: 40px; margin-top: 48px;
+    }
+    .stat-item { }
+    .stat-num {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 40px; color: var(--text); letter-spacing: 1px;
+    }
+    .stat-label {
+      font-size: 11px; color: var(--muted);
+      text-transform: uppercase; letter-spacing: 1.5px;
+    }
+
+    /* Search box */
+    .search-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 32px;
+      position: relative;
+    }
+    .search-card::before {
+      content: ''; position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, var(--accent), transparent);
+    }
+
+    .search-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: var(--muted);
+      letter-spacing: 2px; text-transform: uppercase;
+      margin-bottom: 18px;
+    }
+
+    .search-row {
+      display: flex; flex-direction: column; gap: 12px;
+    }
+
+    .input-group {
+      display: flex; align-items: center;
+      background: var(--surface); border: 1px solid var(--border);
+      padding: 0 16px; gap: 10px;
+      transition: border-color 0.2s;
+    }
+    .input-group:focus-within { border-color: rgba(232,255,71,0.4); }
+    .input-group svg { color: var(--muted); flex-shrink: 0; }
+    .input-group input {
+      background: none; border: none; outline: none;
+      color: var(--text); font-family: 'DM Sans', sans-serif;
+      font-size: 14px; font-weight: 300;
+      padding: 14px 0; width: 100%;
+    }
+    .input-group input::placeholder { color: var(--muted); }
+
+    .search-btn {
+      background: var(--accent); border: none;
+      color: #080810; padding: 14px 24px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px; letter-spacing: 2px;
+      cursor: pointer; width: 100%;
+      transition: all 0.2s;
+    }
+    .search-btn:hover { background: #f5ff80; box-shadow: 0 0 30px var(--glow); }
+
+    .popular-tags {
+      margin-top: 16px; display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center;
+    }
+    .tag-label {
+      font-size: 11px; color: var(--muted); letter-spacing: 1px;
+    }
+    .tag {
+      font-size: 11px; color: var(--muted);
+      border: 1px solid var(--border); padding: 4px 12px;
+      cursor: pointer; transition: all 0.2s;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .tag:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* SECTION COMMONS */
+    section { position: relative; z-index: 1; }
+
+    .section-header {
+      display: flex; align-items: flex-end; justify-content: space-between;
+      margin-bottom: 36px;
+    }
+    .section-eyebrow {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; color: var(--accent);
+      letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px;
+    }
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 42px; letter-spacing: 2px; line-height: 1;
+    }
+    .see-all {
+      font-size: 12px; color: var(--muted); text-decoration: none;
+      letter-spacing: 1px; text-transform: uppercase;
+      border-bottom: 1px solid var(--border); padding-bottom: 2px;
+      transition: all 0.2s;
+    }
+    .see-all:hover { color: var(--accent); border-color: var(--accent); }
+
+    /* CATEGORIES */
+    .categories-section {
+      padding: 60px 48px;
+      max-width: 1300px; margin: 0 auto;
+    }
+
+    .categories-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+    }
+
+    .category-card {
+      background: var(--card); border: 1px solid var(--border);
+      padding: 28px 24px;
+      cursor: pointer; transition: all 0.25s;
+      position: relative; overflow: hidden;
+    }
+    .category-card::after {
+      content: ''; position: absolute;
+      inset: 0; background: var(--accent);
+      opacity: 0; transition: opacity 0.25s;
+    }
+    .category-card:hover { border-color: rgba(232,255,71,0.3); transform: translateY(-3px); }
+    .category-card:hover::after { opacity: 0.03; }
+
+    .category-icon {
+      font-size: 28px; margin-bottom: 14px; display: block;
+    }
+    .category-name {
+      font-size: 15px; font-weight: 500; color: var(--text);
+      margin-bottom: 6px;
+    }
+    .category-count {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; color: var(--muted);
+    }
+
+    /* JOB LISTINGS */
+    .jobs-section {
+      padding: 20px 48px 80px;
+      max-width: 1300px; margin: 0 auto;
+    }
+
+    .filters-bar {
+      display: flex; gap: 10px; margin-bottom: 28px; flex-wrap: wrap;
+    }
+    .filter-btn {
+      background: var(--card); border: 1px solid var(--border);
+      color: var(--muted); padding: 8px 18px;
+      font-family: 'DM Sans', sans-serif; font-size: 12px;
+      cursor: pointer; transition: all 0.2s;
+      letter-spacing: 0.5px;
+    }
+    .filter-btn.active, .filter-btn:hover {
+      border-color: var(--accent); color: var(--accent);
+    }
+
+    .jobs-layout {
+      display: grid; grid-template-columns: 1fr 380px; gap: 20px;
+    }
+
+    .job-list { display: flex; flex-direction: column; gap: 12px; }
+
+    .job-card {
+      background: var(--card); border: 1px solid var(--border);
+      padding: 24px 28px; cursor: pointer;
+      transition: all 0.25s; position: relative;
+      display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start;
+    }
+    .job-card::before {
+      content: ''; position: absolute;
+      left: 0; top: 0; bottom: 0; width: 3px;
+      background: transparent; transition: background 0.2s;
+    }
+    .job-card:hover, .job-card.active {
+      border-color: rgba(232,255,71,0.2);
+      background: #14141f;
+    }
+    .job-card:hover::before, .job-card.active::before {
+      background: var(--accent);
+    }
+
+    .job-top { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+    .company-logo {
+      width: 42px; height: 42px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; background: var(--surface);
+      border: 1px solid var(--border); flex-shrink: 0;
+    }
+    .job-title {
+      font-size: 15px; font-weight: 500; color: var(--text); margin-bottom: 2px;
+    }
+    .company-name { font-size: 12px; color: var(--muted); }
+
+    .job-meta { display: flex; gap: 16px; flex-wrap: wrap; }
+    .job-meta-item {
+      display: flex; align-items: center; gap: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px; color: var(--muted);
+    }
+
+    .job-badges { display: flex; gap: 8px; flex-direction: column; align-items: flex-end; }
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px; padding: 4px 10px;
+      letter-spacing: 1px; text-transform: uppercase;
+    }
+    .badge-new { background: rgba(232,255,71,0.1); color: var(--accent); border: 1px solid rgba(232,255,71,0.3); }
+    .badge-remote { background: rgba(255,63,108,0.1); color: var(--accent2); border: 1px solid rgba(255,63,108,0.2); }
+    .badge-hybrid { background: rgba(100,100,255,0.1); color: #9999ff; border: 1px solid rgba(100,100,255,0.2); }
+    .badge-onsite { background: rgba(255,255,255,0.05); color: var(--muted); border: 1px solid var(--border); }
+    .salary {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px; color: var(--text); letter-spacing: 1px; margin-top: 6px;
+      text-align: right;
+    }
+
+    /* JOB DETAIL PANEL */
+    .job-detail {
+      background: var(--card); border: 1px solid var(--border);
+      padding: 32px; position: sticky; top: 80px;
+      max-height: calc(100vh - 100px); overflow-y: auto;
+    }
+    .job-detail::-webkit-scrollbar { width: 4px; }
+    .job-detail::-webkit-scrollbar-track { background: var(--surface); }
+    .job-detail::-webkit-scrollbar-thumb { background: var(--border); }
+
+    .detail-top {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      margin-bottom: 24px; padding-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .detail-logo {
+      width: 56px; height: 56px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 26px; background: var(--surface);
+      border: 1px solid var(--border); margin-bottom: 16px;
+    }
+    .detail-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px; letter-spacing: 1px; margin-bottom: 4px;
+    }
+    .detail-company { font-size: 13px; color: var(--muted); }
+
+    .detail-meta-grid {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+      margin-bottom: 24px;
+    }
+    .detail-meta-item { }
+    .detail-meta-key {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 9px; color: var(--muted); letter-spacing: 2px;
+      text-transform: uppercase; margin-bottom: 4px;
+    }
+    .detail-meta-val { font-size: 13px; color: var(--text); }
+
+    .detail-section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 18px; letter-spacing: 1px;
+      color: var(--text); margin-bottom: 12px; margin-top: 24px;
+    }
+    .detail-text { font-size: 13px; color: var(--muted); line-height: 1.8; }
+    .detail-list {
+      list-style: none; display: flex; flex-direction: column; gap: 8px;
+    }
+    .detail-list li {
+      font-size: 13px; color: var(--muted);
+      display: flex; gap: 10px; align-items: flex-start; line-height: 1.6;
+    }
+    .detail-list li::before {
+      content: '→'; color: var(--accent); flex-shrink: 0; margin-top: 1px;
+    }
+
+    .apply-btn {
+      width: 100%; margin-top: 28px;
+      background: var(--accent); border: none;
+      color: #080810; padding: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px; letter-spacing: 3px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .apply-btn:hover { background: #f5ff80; box-shadow: 0 0 40px var(--glow); }
+
+    .save-btn {
+      width: 100%; margin-top: 10px;
+      background: none; border: 1px solid var(--border);
+      color: var(--muted); padding: 12px;
+      font-family: 'DM Sans', sans-serif; font-size: 13px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .save-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* FOOTER */
+    footer {
+      position: relative; z-index: 1;
+      border-top: 1px solid var(--border);
+      padding: 48px;
+      display: flex; justify-content: space-between; align-items: center;
+      max-width: 1300px; margin: 0 auto;
+    }
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 22px; letter-spacing: 4px; color: var(--accent);
+    }
+    .footer-copy { font-size: 12px; color: var(--muted); }
+    .footer-links { display: flex; gap: 28px; }
+    .footer-links a {
+      font-size: 12px; color: var(--muted); text-decoration: none;
+      text-transform: uppercase; letter-spacing: 1px; transition: color 0.2s;
+    }
+    .footer-links a:hover { color: var(--text); }
+
+    /* ANIMATIONS */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .hero-content { animation: fadeUp 0.7s ease forwards; }
+    .search-card { animation: fadeUp 0.7s 0.15s ease both; }
+
+    .job-card { animation: fadeUp 0.4s ease both; }
+    .job-card:nth-child(1) { animation-delay: 0.05s; }
+    .job-card:nth-child(2) { animation-delay: 0.10s; }
+    .job-card:nth-child(3) { animation-delay: 0.15s; }
+    .job-card:nth-child(4) { animation-delay: 0.20s; }
+    .job-card:nth-child(5) { animation-delay: 0.25s; }
+
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: #222230; }
+  </style>
+</head>
+<body>
+
+<div class="blob blob-1"></div>
+<div class="blob blob-2"></div>
+
+<!-- NAV -->
+<nav>
+  <div class="logo">NEX<span>US</span></div>
+  <ul class="nav-links">
+    <li><a href="#">Jobs</a></li>
+    <li><a href="#">Companies</a></li>
+    <li><a href="#">Salaries</a></li>
+    <li><a href="#">Resources</a></li>
+  </ul>
+  <div class="nav-actions">
+    <button class="btn-ghost">Sign in</button>
+    <button class="btn-primary">Post a Job</button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-content">
+    <div class="hero-eyebrow">Your next chapter starts here</div>
+    <h1>
+      FIND YOUR
+      <span class="accent-line">NEXT</span>
+      ROLE.
+    </h1>
+    <p class="hero-sub">
+      Thousands of opportunities at the world's most ambitious companies.
+      No noise — just signal.
+    </p>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num">48K+</div>
+        <div class="stat-label">Live Jobs</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">12K</div>
+        <div class="stat-label">Companies</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-num">98%</div>
+        <div class="stat-label">Verified Listings</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="search-card">
+    <div class="search-label">// Search opportunities</div>
+    <div class="search-row">
+      <div class="input-group">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Job title, skill, or company..." />
+      </div>
+      <div class="input-group">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+        <input type="text" placeholder="Location or Remote..." />
+      </div>
+      <button class="search-btn">SEARCH JOBS</button>
+    </div>
+    <div class="popular-tags">
+      <span class="tag-label">Trending:</span>
+      <span class="tag" onclick="filterByTag(this)">AI/ML</span>
+      <span class="tag" onclick="filterByTag(this)">Product</span>
+      <span class="tag" onclick="filterByTag(this)">Frontend</span>
+      <span class="tag" onclick="filterByTag(this)">Fintech</span>
+      <span class="tag" onclick="filterByTag(this)">Remote</span>
+    </div>
+  </div>
+</div>
+
+<!-- CATEGORIES -->
+<section class="categories-section">
+  <div class="section-header">
+    <div>
+      <div class="section-eyebrow">// Browse by field</div>
+      <div class="section-title">TOP CATEGORIES</div>
+    </div>
+    <a href="#" class="see-all">View All →</a>
+  </div>
+  <div class="categories-grid">
+    <div class="category-card" onclick="filterCategory('Engineering')">
+      <span class="category-icon">⚙️</span>
+      <div class="category-name">Engineering</div>
+      <div class="category-count">14,320 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Design')">
+      <span class="category-icon">✦</span>
+      <div class="category-name">Design</div>
+      <div class="category-count">5,810 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Product')">
+      <span class="category-icon">◈</span>
+      <div class="category-name">Product</div>
+      <div class="category-count">6,240 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Data')">
+      <span class="category-icon">◉</span>
+      <div class="category-name">Data & AI</div>
+      <div class="category-count">9,760 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Marketing')">
+      <span class="category-icon">↗</span>
+      <div class="category-name">Marketing</div>
+      <div class="category-count">3,910 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Finance')">
+      <span class="category-icon">◇</span>
+      <div class="category-name">Finance</div>
+      <div class="category-count">4,620 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Operations')">
+      <span class="category-icon">⬡</span>
+      <div class="category-name">Operations</div>
+      <div class="category-count">2,950 openings</div>
+    </div>
+    <div class="category-card" onclick="filterCategory('Sales')">
+      <span class="category-icon">⚡</span>
+      <div class="category-name">Sales</div>
+      <div class="category-count">7,100 openings</div>
+    </div>
+  </div>
+</section>
+
+<!-- JOBS LISTINGS -->
+<section class="jobs-section">
+  <div class="section-header">
+    <div>
+      <div class="section-eyebrow">// Latest opportunities</div>
+      <div class="section-title">FEATURED JOBS</div>
+    </div>
+    <a href="#" class="see-all">View All →</a>
+  </div>
+
+  <div class="filters-bar">
+    <button class="filter-btn active" onclick="setFilter(this, 'all')">All</button>
+    <button class="filter-btn" onclick="setFilter(this, 'remote')">Remote</button>
+    <button class="filter-btn" onclick="setFilter(this, 'hybrid')">Hybrid</button>
+    <button class="filter-btn" onclick="setFilter(this, 'onsite')">On-site</button>
+    <button class="filter-btn" onclick="setFilter(this, 'fulltime')">Full-time</button>
+    <button class="filter-btn" onclick="setFilter(this, 'contract')">Contract</button>
+  </div>
+
+  <div class="jobs-layout">
+    <div class="job-list" id="jobList"></div>
+    <div class="job-detail" id="jobDetail"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">NEXUS</div>
+  <div class="footer-copy">© 2026 Nexus Jobs. All rights reserved.</div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Contact</a>
+    <a href="#">Blog</a>
+  </div>
+</footer>
+
+<script>
+  const jobs = [
+    {
+      id: 1, title: 'Senior Frontend Engineer', company: 'Vercel', icon: '▲',
+      location: 'San Francisco, CA', type: 'Remote', employment: 'Full-time',
+      salary: '$160K – $210K', posted: '2h ago', dept: 'Engineering',
+      tags: ['React', 'TypeScript', 'Next.js'],
+      description: 'We are looking for a Senior Frontend Engineer to join our infrastructure team and help shape the future of web development tooling. You will work closely with our product, design, and backend teams.',
+      responsibilities: [
+        'Build and maintain high-performance web applications using React and TypeScript',
+        'Collaborate with design to implement pixel-perfect, accessible UI components',
+        'Optimize application performance and core web vitals',
+        'Mentor junior engineers and contribute to technical direction',
+        'Contribute to open-source projects and internal component libraries',
+      ],
+      requirements: [
+        '5+ years of experience with React and modern JavaScript',
+        'Deep understanding of web performance and optimization',
+        'Experience with TypeScript in large-scale applications',
+        'Strong CS fundamentals and system design skills',
+        'Excellent written and verbal communication',
+      ]
+    },
+    {
+      id: 2, title: 'Staff Machine Learning Engineer', company: 'Anthropic', icon: '◎',
+      location: 'New York, NY', type: 'Hybrid', employment: 'Full-time',
+      salary: '$220K – $320K', posted: '5h ago', dept: 'Data',
+      tags: ['Python', 'PyTorch', 'LLMs'],
+      description: 'Join our research and product team to build and scale state-of-the-art AI systems. You will work on large language model infrastructure, training pipelines, and deployment at scale.',
+      responsibilities: [
+        'Design and implement scalable ML training pipelines for large language models',
+        'Research and prototype new model architectures and training techniques',
+        'Collaborate with safety researchers to integrate alignment techniques',
+        'Build tooling and infrastructure to accelerate AI research iteration',
+        'Partner with product teams to deploy models into production systems',
+      ],
+      requirements: [
+        '7+ years of ML engineering or research experience',
+        'Expertise in PyTorch or JAX and distributed training',
+        'Experience with LLMs, transformers, or foundation models',
+        'Strong background in systems programming (C++ or Rust a plus)',
+        'Publications at top ML venues preferred',
+      ]
+    },
+    {
+      id: 3, title: 'Principal Product Designer', company: 'Linear', icon: '◈',
+      location: 'Remote', type: 'Remote', employment: 'Full-time',
+      salary: '$140K – $180K', posted: '1d ago', dept: 'Design',
+      tags: ['Figma', 'Design Systems', 'UI/UX'],
+      description: 'We are building the next generation project management tool for modern software teams. As Principal Product Designer, you will own the visual and interaction language of Linear across all surfaces.',
+      responsibilities: [
+        'Define and evolve the visual design language and design system',
+        'Lead design for core product features from concept to ship',
+        'Conduct user research and usability testing to validate decisions',
+        'Partner with engineering to ensure pixel-perfect implementation',
+        'Raise the design quality bar across the entire product',
+      ],
+      requirements: [
+        '8+ years of product design experience, ideally at B2B SaaS companies',
+        'Exceptional portfolio showing end-to-end product design',
+        'Deep experience with design systems and component libraries',
+        'Strong interaction design and motion design skills',
+        'Experience with developer tools or productivity software preferred',
+      ]
+    },
+    {
+      id: 4, title: 'Head of Growth Marketing', company: 'Stripe', icon: '$',
+      location: 'Dublin, Ireland', type: 'Onsite', employment: 'Full-time',
+      salary: '€130K – €170K', posted: '2d ago', dept: 'Marketing',
+      tags: ['Growth', 'B2B', 'Analytics'],
+      description: 'Lead growth strategy for one of the world's most important financial infrastructure companies. You will own acquisition, activation, and expansion metrics for our SMB segment across EMEA.',
+      responsibilities: [
+        'Own and execute the demand generation strategy across paid, organic, and partnership channels',
+        'Build and manage a team of growth marketers and analysts',
+        'Design and run A/B experiments to optimize the full funnel',
+        'Collaborate with product and sales to improve activation and retention',
+        'Report on performance to executive leadership and board',
+      ],
+      requirements: [
+        '10+ years of B2B marketing experience, 4+ in growth/demand gen',
+        'Strong analytical skills and experience with marketing attribution',
+        'Experience scaling teams and managing senior ICs',
+        'Deep understanding of fintech or developer tools markets preferred',
+        'MBA or equivalent experience a plus',
+      ]
+    },
+    {
+      id: 5, title: 'Senior Backend Engineer', company: 'PlanetScale', icon: '⊚',
+      location: 'Remote', type: 'Remote', employment: 'Contract',
+      salary: '$120K – $155K', posted: '3d ago', dept: 'Engineering',
+      tags: ['Go', 'MySQL', 'Kubernetes'],
+      description: 'PlanetScale is the world's most advanced MySQL-compatible serverless database platform. Join us to build the infrastructure that powers millions of databases globally.',
+      responsibilities: [
+        'Build and maintain core database infrastructure components in Go',
+        'Design and implement distributed systems features for scalability and reliability',
+        'Improve observability, testing, and operational tooling',
+        'Work on the Vitess open source project and upstream contributions',
+        'Participate in on-call rotations and incident response',
+      ],
+      requirements: [
+        '5+ years of backend engineering experience',
+        'Strong Go programming skills and concurrency knowledge',
+        'Experience with database internals, storage engines, or query optimization',
+        'Familiarity with Kubernetes and container orchestration',
+        'Experience with MySQL or distributed databases preferred',
+      ]
+    }
+  ];
+
+  let activeJob = jobs[0];
+
+  function renderJobList(filtered = jobs) {
+    const list = document.getElementById('jobList');
+    list.innerHTML = filtered.map(job => `
+      <div class="job-card ${job.id === activeJob.id ? 'active' : ''}" onclick="selectJob(${job.id})">
+        <div>
+          <div class="job-top">
+            <div class="company-logo">${job.icon}</div>
+            <div>
+              <div class="job-title">${job.title}</div>
+              <div class="company-name">${job.company}</div>
+            </div>
+          </div>
+          <div class="job-meta">
+            <div class="job-meta-item">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7z"/><circle cx="12" cy="9" r="2.5"/></svg>
+              ${job.location}
+            </div>
+            <div class="job-meta-item">
+              <svg width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              ${job.posted}
+            </div>
+            <div class="job-meta-item">${job.employment}</div>
+          </div>
+        </div>
+        <div class="job-badges">
+          <span class="badge badge-${job.type.toLowerCase().replace('-', '')}">${job.type}</span>
+          <div class="salary">${job.salary}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  function renderDetail(job) {
+    document.getElementById('jobDetail').innerHTML = `
+      <div class="detail-top">
+        <div>
+          <div class="detail-logo">${job.icon}</div>
+          <div class="detail-title">${job.title}</div>
+          <div class="detail-company">${job.company}</div>
+        </div>
+        <span class="badge badge-${job.type.toLowerCase().replace('-', '')}">${job.type}</span>
+      </div>
+      <div class="detail-meta-grid">
+        <div class="detail-meta-item">
+          <div class="detail-meta-key">Location</div>
+          <div class="detail-meta-val">${job.location}</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-key">Salary</div>
+          <div class="detail-meta-val">${job.salary}</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-key">Type</div>
+          <div class="detail-meta-val">${job.employment}</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-key">Posted</div>
+          <div class="detail-meta-val">${job.posted}</div>
+        </div>
+      </div>
+
+      <div class="detail-section-title">About the Role</div>
+      <p class="detail-text">${job.description}</p>
+
+      <div class="detail-section-title">Responsibilities</div>
+      <ul class="detail-list">
+        ${job.responsibilities.map(r => `<li>${r}</li>`).join('')}
+      </ul>
+
+      <div class="detail-section-title">Requirements</div>
+      <ul class="detail-list">
+        ${job.requirements.map(r => `<li>${r}</li>`).join('')}
+      </ul>
+
+      <button class="apply-btn" onclick="applyNow()">APPLY NOW</button>
+      <button class="save-btn">♡ Save for later</button>
+    `;
+  }
+
+  function selectJob(id) {
+    activeJob = jobs.find(j => j.id === id);
+    renderJobList();
+    renderDetail(activeJob);
+    document.getElementById('jobDetail').scrollTop = 0;
+  }
+
+  function setFilter(btn, type) {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (type === 'all') {
+      renderJobList(jobs);
+    } else if (type === 'remote') {
+      renderJobList(jobs.filter(j => j.type === 'Remote'));
+    } else if (type === 'hybrid') {
+      renderJobList(jobs.filter(j => j.type === 'Hybrid'));
+    } else if (type === 'onsite') {
+      renderJobList(jobs.filter(j => j.type === 'Onsite'));
+    } else if (type === 'fulltime') {
+      renderJobList(jobs.filter(j => j.employment === 'Full-time'));
+    } else if (type === 'contract') {
+      renderJobList(jobs.filter(j => j.employment === 'Contract'));
+    }
+  }
+
+  function filterCategory(cat) {
+    renderJobList(jobs.filter(j => j.dept === cat));
+    document.querySelector('.jobs-section').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function filterByTag(el) {
+    const tag = el.textContent.toLowerCase();
+    const filtered = jobs.filter(j =>
+      j.tags.some(t => t.toLowerCase().includes(tag)) ||
+      j.type.toLowerCase().includes(tag) ||
+      j.title.toLowerCase().includes(tag)
+    );
+    renderJobList(filtered.length ? filtered : jobs);
+    document.querySelector('.jobs-section').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  function applyNow() {
+    const btn = document.querySelector('.apply-btn');
+    btn.textContent = '✓ APPLICATION SENT';
+    btn.style.background = '#1a3a00';
+    btn.style.color = 'var(--accent)';
+    btn.style.border = '1px solid var(--accent)';
+    setTimeout(() => {
+      btn.textContent = 'APPLY NOW';
+      btn.style = '';
+    }, 3000);
+  }
+
+  // Init
+  renderJobList();
+  renderDetail(activeJob);
+</script>
+</body>
+</html>
